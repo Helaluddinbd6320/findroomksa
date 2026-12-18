@@ -129,8 +129,11 @@ final class PublicListingQuery
 
     /**
      * Fallback for the room page when the area and its neighbours have no other rooms:
-     * rooms in any area with a similar price, the same offered-as type, a compatible
-     * "suitable for" rule and a compatible nationality rule. Same term comes first.
+     * rooms in any area, same offered-as type, compatible "suitable for" rule and
+     * compatible nationality rule. Rooms within the price window (25%) come first;
+     * if there are fewer than $limit, the list is topped up with the closest-priced
+     * rooms of the same type, so the section is never empty while other rooms exist.
+     * Same term first, then closest price.
      */
     public static function similarByAttributes(Listing $listing, int $limit = 4): Collection
     {
@@ -139,34 +142,53 @@ final class PublicListingQuery
         $max = (int) ceil($price * (1 + self::PRICE_TOLERANCE));
 
         $gender = $listing->rawValue('gender_policy');
+        $term = $listing->rawValue('term');
         $countryIds = $listing->countries->pluck('id')->map(fn ($id) => (int) $id)->all();
 
-        $query = self::available()
-            ->where('listings.id', '!=', $listing->id)
-            ->where('listings.offer_type', $listing->rawValue('offer_type'))
-            ->whereBetween('listings.price', [$min, $max]);
+        // Shared filters (everything except the price window).
+        $build = function () use ($listing, $gender, $countryIds): Builder {
+            $query = self::available()
+                ->where('listings.id', '!=', $listing->id)
+                ->where('listings.offer_type', $listing->rawValue('offer_type'));
 
-        // A male room matches male + any rooms, and so on. An "any" room has no gender filter.
-        if ($gender && $gender !== 'any') {
-            $query->whereIn('listings.gender_policy', [$gender, 'any']);
-        }
+            // A male room matches male + any rooms, and so on. An "any" room has no gender filter.
+            if ($gender && $gender !== 'any') {
+                $query->whereIn('listings.gender_policy', [$gender, 'any']);
+            }
 
-        // If this room is limited to some nationalities, only show rooms open to any
-        // nationality or to at least one of the same ones.
-        if ($countryIds !== []) {
-            $query->where(function (Builder $q) use ($countryIds) {
-                $q->whereDoesntHave('countries')
-                    ->orWhereHas('countries', fn (Builder $c) => $c->whereIn('countries.id', $countryIds));
-            });
-        }
+            // If this room is limited to some nationalities, only show rooms open to any
+            // nationality or to at least one of the same ones.
+            if ($countryIds !== []) {
+                $query->where(function (Builder $q) use ($countryIds) {
+                    $q->whereDoesntHave('countries')
+                        ->orWhereHas('countries', fn (Builder $c) => $c->whereIn('countries.id', $countryIds));
+                });
+            }
 
-        $items = $query
-            ->orderByRaw('CASE WHEN listings.term = ? THEN 0 ELSE 1 END', [$listing->rawValue('term')])
-            // CAST avoids "BIGINT UNSIGNED value is out of range" on MySQL (price is unsigned)
-            ->orderByRaw('ABS(CAST(listings.price AS SIGNED) - ?)', [$price])
-            ->orderByDesc('listings.created_at')
+            return $query;
+        };
+
+        // CAST avoids "BIGINT UNSIGNED value is out of range" on MySQL (price is unsigned).
+        $order = function (Builder $query) use ($term, $price): Builder {
+            return $query
+                ->orderByRaw('CASE WHEN listings.term = ? THEN 0 ELSE 1 END', [$term])
+                ->orderByRaw('ABS(CAST(listings.price AS SIGNED) - ?)', [$price])
+                ->orderByDesc('listings.created_at');
+        };
+
+        // 1) Rooms inside the price window.
+        $items = $order($build()->whereBetween('listings.price', [$min, $max]))
             ->limit($limit)
             ->get();
+
+        // 2) Top up with the closest-priced rooms of the same type.
+        if ($items->count() < $limit) {
+            $extra = $order($build()->whereNotIn('listings.id', $items->pluck('id')->all()))
+                ->limit($limit - $items->count())
+                ->get();
+
+            $items = $items->concat($extra)->values();
+        }
 
         foreach ($items as $item) {
             $item->proximity = null;
