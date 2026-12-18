@@ -155,24 +155,19 @@
         </div>
     </div>
 
-    {{-- More rooms. Same/nearby area first; if none, similar price and type from other areas. Hidden when empty. --}}
+    {{-- Related rooms: same area first, then nearby areas, then other areas; closest prices first. Hidden when empty. --}}
     @if($similar->isNotEmpty())
         @php
-            $includesNearby = $similar->contains(fn ($item) => in_array($item->proximity, ['adjacent', 'nearby'], true));
             $areaName = $listing->area?->name;
+            $hasOtherAreas = $similar->contains(fn ($item) => $item->proximity === null);
+            $hasNearby = $similar->contains(fn ($item) => in_array($item->proximity, ['adjacent', 'nearby'], true));
         @endphp
         <section class="related">
-            @if(($similarKind ?? 'area') === 'attributes')
-                <h2>Similar rooms in other areas</h2>
-                <p class="muted small">Same type of room, closest prices first.</p>
+            @if($hasOtherAreas || ! $areaName)
+                <h2>Other rooms you may like</h2>
+                <p class="muted small">Same area first, then nearby areas, closest prices first.</p>
             @else
-                <h2>
-                    @if($areaName)
-                        More rooms {{ $includesNearby ? 'in and near' : 'in' }} {{ $areaName }}
-                    @else
-                        More rooms
-                    @endif
-                </h2>
+                <h2>More rooms {{ $hasNearby ? 'in and near' : 'in' }} {{ $areaName }}</h2>
             @endif
             <div class="cards">
                 @foreach($similar as $item)

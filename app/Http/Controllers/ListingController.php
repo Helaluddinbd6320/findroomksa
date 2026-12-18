@@ -30,15 +30,9 @@ class ListingController extends Controller
             return view('rooms.unavailable', compact('listing', 'similar'));
         }
 
-        // Room page: the same area and its adjacent/nearby areas first.
-        // Only when there are none, fall back to rooms elsewhere with a similar price and type.
-        $similar = PublicListingQuery::similarTo($listing, 4);
-        $similarKind = 'area';
-
-        if ($similar->isEmpty()) {
-            $similar = PublicListingQuery::similarByAttributes($listing, 4);
-            $similarKind = 'attributes';
-        }
+        // Related rooms, one ranked list: similar price in the same area, then in nearby
+        // areas, then in other areas, then the rest with matching conditions.
+        $similar = PublicListingQuery::related($listing, 6);
 
         if ($status === 'available') {
             ClickTracker::record($listing->id, 'view', $request);
@@ -71,7 +65,6 @@ class ListingController extends Controller
             'gallery' => $gallery,
             'videos' => $videos,
             'similar' => $similar,
-            'similarKind' => $similarKind,
             'shareUrl' => route('listings.show', ['code' => $listing->code, 'src' => 'share']),
             'whatsappUrl' => route('listings.whatsapp', array_filter(['code' => $listing->code, 'src' => $src])),
             'ogImage' => Media::absolute($firstPhoto?->path),
