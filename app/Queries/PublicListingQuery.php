@@ -162,7 +162,8 @@ final class PublicListingQuery
 
         $items = $query
             ->orderByRaw('CASE WHEN listings.term = ? THEN 0 ELSE 1 END', [$listing->rawValue('term')])
-            ->orderByRaw('ABS(listings.price - ?)', [$price])
+            // CAST avoids "BIGINT UNSIGNED value is out of range" on MySQL (price is unsigned)
+            ->orderByRaw('ABS(CAST(listings.price AS SIGNED) - ?)', [$price])
             ->orderByDesc('listings.created_at')
             ->limit($limit)
             ->get();
