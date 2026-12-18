@@ -34,10 +34,14 @@ trait HasPublicFeatures
             $query->where('listings.offer_type', $criteria->offerType);
         }
 
+        // Capacity only matters for bed spaces and only when more than one person is looking.
+        // A missing beds_available is not treated as "no beds" for a single person.
         $people = max(1, $criteria->peopleCount);
-        $query->where(fn ($q) => $q
-            ->where('listings.offer_type', '!=', 'bed_space')
-            ->orWhere('listings.beds_available', '>=', $people));
+        if ($people > 1) {
+            $query->where(fn ($q) => $q
+                ->where('listings.offer_type', '!=', 'bed_space')
+                ->orWhere('listings.beds_available', '>=', $people));
+        }
 
         if ($criteria->countryId) {
             $countryId = $criteria->countryId;
