@@ -70,7 +70,7 @@ class AreaSeeder extends Seeder
             ['Al Mughrizat', ['Mughrizat', 'Al Maghrizat', 'Maghrazat'], 24.7600, 46.6950],
             ['Al Izdihar', ['Izdihar'], 24.7450, 46.6650],
             ['At Taawun', ['Taawun', 'Al Taawun'], 24.7450, 46.6800],
-            ['Al Masyaf', ['Masyaf', 'Al Masiaf', 'As Masiaf'], 24.7750, 46.6900],
+            ['Al Masiaf', ['Masiaf', 'Al Masyaf', 'Masyaf', 'As Masiaf'], 24.7750, 46.6900],
             ['Al Rahmaniyah', ['Rahmaniyah', 'Al Rahmaniya'], 24.7000, 46.6750],
             ['Al Malqa', ['Malqa'], 24.8080, 46.6000],
             ['Hittin', ['Hitteen', 'Hettin'], 24.7620, 46.5850],
