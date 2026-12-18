@@ -164,7 +164,7 @@
         <section class="related">
             @if(($similarKind ?? 'area') === 'attributes')
                 <h2>Similar rooms in other areas</h2>
-                <p class="muted small">Same type of room at a similar price.</p>
+                <p class="muted small">Same type of room, closest prices first.</p>
             @else
                 <h2>
                     @if($areaName)
