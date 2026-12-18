@@ -2,6 +2,24 @@
     $cover = $listing->photos->first();
     $badge = $listing->isPromotedNow() ? ($listing->rawValue('promotion') === 'sponsored' ? 'Sponsored' : 'Featured') : null;
     $nearby = in_array($listing->proximity, ['adjacent', 'nearby'], true);
+
+    // Reason tags: only on the room page's related section (price_relation is set there).
+    $priceRelation = $listing->getAttribute('price_relation');
+    $showReason = $priceRelation !== null;
+
+    if ($showReason) {
+        $areaTag = match ($listing->proximity) {
+            'same' => ['Same area', 'tag-good'],
+            'adjacent', 'nearby' => ['Nearby area', 'tag-mid'],
+            default => ['Other area', ''],
+        };
+
+        $priceTag = match ($priceRelation) {
+            'similar' => ['Similar price', 'tag-good'],
+            'lower' => ['Cheaper', 'tag-good'],
+            default => ['Higher price', 'tag-mid'],
+        };
+    }
 @endphp
 <a href="{{ $listing->publicUrl(request('src')) }}" class="card {{ ($big ?? false) ? 'card-big' : '' }}">
     <div class="card-photo">
@@ -19,8 +37,14 @@
     <div class="card-body">
         <div class="card-row">
             <strong>{{ $listing->area?->name }}</strong>
-            @if($nearby)<span class="tag">Nearby area</span>@endif
+            @if($nearby && ! $showReason)<span class="tag">Nearby area</span>@endif
         </div>
+        @if($showReason)
+            <div class="card-reasons">
+                <span class="tag {{ $areaTag[1] }}">{{ $areaTag[0] }}</span>
+                <span class="tag {{ $priceTag[1] }}">{{ $priceTag[0] }}</span>
+            </div>
+        @endif
         <div class="muted">{{ $listing->offerLabel() }} · Suitable for {{ strtolower($listing->genderLabel()) }}</div>
         <div class="price">{{ $listing->priceLabel() }} <span class="term">{{ $listing->termLabel() }}</span></div>
         <div class="muted small">Open to: {{ $listing->openToLabel() }}</div>

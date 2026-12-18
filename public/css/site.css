@@ -72,6 +72,9 @@ textarea.input{min-height:80px}
 .card-body{padding:12px 14px 14px;display:grid;gap:2px}
 .card-row{display:flex;gap:8px;align-items:center}
 .tag{background:var(--ph);color:#3B4743;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:600}
+.card-reasons{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
+.tag-good{background:var(--strong-bg);color:var(--strong-fg)}
+.tag-mid{background:var(--good-bg);color:var(--good-fg)}
 .price{font-weight:700;font-size:20px;color:var(--primary)}.price-lg{font-size:26px;margin:4px 0 12px}
 .term{font-weight:400;font-size:14px;color:var(--muted)}
 
