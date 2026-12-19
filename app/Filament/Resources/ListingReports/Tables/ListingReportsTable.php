@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\ListingReports\Tables;
 
+use App\Filament\Support\ContactsModal;
 use App\Models\ListingReport;
 use App\Services\ListingFreshness;
 use BackedEnum;
@@ -11,6 +12,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
 
 class ListingReportsTable
 {
@@ -24,6 +26,7 @@ class ListingReportsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['listing.flat.contacts']))
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('listing.code')->label('Listing')->searchable(),
@@ -41,6 +44,17 @@ class ListingReportsTable
                     ->query(fn (Builder $query): Builder => $query->whereNull('handled_at')),
             ])
             ->recordActions([
+                Action::make('contactFlat')
+                    ->label('Contact flat')
+                    ->icon(Heroicon::OutlinedPhone)
+                    ->color('gray')
+                    ->visible(fn (ListingReport $record): bool => $record->listing?->flat !== null
+                        && (bool) auth()->user()?->can('update', $record->listing->flat))
+                    ->modalHeading(fn (ListingReport $record): string => 'Contact for '.$record->listing?->code)
+                    ->modalDescription('Admin only. Opening this is recorded in the activity log.')
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel('Close')
+                    ->modalContent(fn (ListingReport $record): HtmlString => ContactsModal::html($record->listing?->flat)),
                 Action::make('dismiss')
                     ->label('Dismiss')
                     ->icon(Heroicon::OutlinedCheckCircle)
