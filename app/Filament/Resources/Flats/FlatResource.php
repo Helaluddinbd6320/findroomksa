@@ -7,6 +7,7 @@ use App\Filament\Resources\Flats\Pages\CreateFlat;
 use App\Filament\Resources\Flats\Pages\EditFlat;
 use App\Filament\Resources\Flats\Pages\ListFlats;
 use App\Filament\Resources\Flats\RelationManagers\ContactsRelationManager;
+use App\Filament\Resources\Flats\RelationManagers\ListingsRelationManager;
 use App\Filament\Resources\Flats\Schemas\FlatForm;
 use App\Filament\Resources\Flats\Tables\FlatsTable;
 use App\Models\Flat;
@@ -38,7 +39,11 @@ class FlatResource extends Resource
 
     public static function getRelations(): array
     {
-        return [ContactsRelationManager::class, PhotosRelationManager::class];
+        return [
+            ListingsRelationManager::class,
+            ContactsRelationManager::class,
+            PhotosRelationManager::class,
+        ];
     }
 
     public static function getPages(): array
